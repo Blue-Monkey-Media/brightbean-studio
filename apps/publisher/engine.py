@@ -37,6 +37,7 @@ from apps.composer.models import PlatformPost
 from apps.composer.services import publish_blocker, usable_media_types
 from apps.credentials.models import resolve_platform_credentials
 from apps.media_library.storage import download_to_path
+from apps.publisher.media_selection import resolve_attachments
 from apps.social_accounts.error_messages import (
     FIRST_COMMENT_GENERIC_MESSAGE,
     PUBLISH_CONFIRM_TIMEOUT_MESSAGE,
@@ -730,7 +731,10 @@ class PublishEngine:
         """
         account = platform_post.social_account
         platform = account.platform
-        attachments = list(platform_post.post.media_attachments.select_related("media_asset").order_by("position"))
+        # Blue Monkey Media fork: an account may publish its own files instead of
+        # the post's (apps/publisher/media_selection.py); same shape either way,
+        # and the post's own rows are what it falls back to.
+        attachments = resolve_attachments(platform_post)
 
         # Every scheduled row passes through here, however it was scheduled, so
         # this is where a post the platform can only refuse is stopped for
