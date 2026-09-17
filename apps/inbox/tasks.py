@@ -1,5 +1,6 @@
 """Inbox sync engine - polls connected accounts for new messages."""
 
+import inspect
 import logging
 import re
 from datetime import timedelta
@@ -168,6 +169,24 @@ def _related_post_key(extra: dict | None) -> str:
     their publisher stored as ``platform_post_id``.
     """
     return post_key(extra)
+
+
+def fetch_messages(provider, account, since, **kwargs):
+    """Ask a provider for this account's messages.
+
+    Blue Monkey Media fork. Upstream's signature is
+    ``get_messages(access_token, since)``, which is enough for a provider whose
+    token names exactly one identity. LinkedIn Company Pages break that: one
+    member token administers several Pages, so without the account the provider
+    cannot know whose posts to poll and falls back to the member's own.
+
+    Rather than widen the signature in all eight providers, the account is
+    handed only to those that declare they want it. A provider that does not is
+    called exactly as upstream calls it, so this stays invisible on a rebase.
+    """
+    if "account" in inspect.signature(provider.get_messages).parameters:
+        return provider.get_messages(access_token=account.oauth_access_token, since=since, account=account, **kwargs)
+    return provider.get_messages(access_token=account.oauth_access_token, since=since, **kwargs)
 
 
 def resolve_related_posts(account, messages) -> dict[str, Any]:
@@ -416,7 +435,7 @@ class InboxSyncEngine:
                     elif account.inbox_initial_backfill_cursor:
                         next_page_token = account.inbox_initial_backfill_cursor
             else:
-                messages = provider.get_messages(access_token=account.oauth_access_token, since=since)
+                messages = fetch_messages(provider, account, since)
         except NotImplementedError:
             return
         except QuotaExceededError as exc:
