@@ -61,6 +61,8 @@
 
     <!-- Message body + thread -->
     <div class="flex-1 {% if message.social_account.platform == 'youtube' %}min-h-0{% endif %} overflow-y-auto px-5 py-4">
+        <!-- Which post this hangs off (Blue Monkey Media fork) -->
+        {% include "inbox/partials/_post_card.html" %}
         <!-- Original message -->
         <div class="bg-stone-50 rounded-xl p-4 mb-4 border border-stone-100">
             <div class="flex items-center gap-2 mb-2">
