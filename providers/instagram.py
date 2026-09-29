@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 
 from .base import SocialProvider
 from .exceptions import APIError, MessagingError, OAuthError, ProviderError, PublishError, WebhookChannelError
-from .instagram_placement import apply_placement
+from .instagram_placement import apply_carousel_child_tags, apply_placement
 from .meta_accounts import fetch_me_accounts, page_can_publish
 from .meta_comments import (
     fetch_instagram_comments,
@@ -391,6 +391,8 @@ class InstagramProvider(SocialProvider):
                 child_payload["video_url"] = url
             else:
                 child_payload["image_url"] = url
+
+            apply_carousel_child_tags(child_payload, content, index)
 
             child_id = self._create_container(access_token, ig_user_id, child_payload)
             self._wait_for_container(access_token, child_id)
