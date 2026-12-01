@@ -831,6 +831,14 @@ De deploy pint op die tag; het tagbericht zegt op welke upstream-commit hij
 staat. Dat is de enige plek waar de vraag "welke upstream draaien we eigenlijk"
 te beantwoorden is.
 
+## GitHub
+
+Sinds 1 december 2026 staat de fork in de organisatie `Blue-Monkey-Media`
+(`Blue-Monkey-Media/brightbean-studio`), route (a): gewone transfer met geschiedenis, GitHub stuurt
+de oude URL door. Hij blijft publiek en een fork van upstream; standaardtak `bmm/main`.
+Commit-identiteit staat lokaal per clone op het bmm-adres; nooit overnemen uit eerdere commits of
+via omgevingsvariabelen of `-c` zetten.
+
 ## Licentie
 
 Upstream is AGPL-3.0 en deze fork dus ook. Artikel 13 verplicht je om gebruikers
