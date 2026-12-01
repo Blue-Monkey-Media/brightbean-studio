@@ -771,16 +771,16 @@ Automatisch worden niet gemeten.
 De browser PUT de parts **rechtstreeks** naar de opslag met een presigned URL. Die
 URL moet dus ondertekend zijn voor een host die de browser kan bereiken.
 
-In onze opstelling staat `S3_ENDPOINT_URL` bewust op een intern adres
-(`http://bmm-minio:9000`), zodat serververkeer de tunnel niet op hoeft. Een URL die
-daarvoor is ondertekend kan een browser niet resolven, en dan **hangt de upload**
-tot hij afloopt in plaats van dat hij netjes faalt. Dat is precies wat er misging
-bij de eerste uitrol.
+Onze opslag is S3-compatibel en staat achter een tunnel; de details staan in de
+infra-repo van bmm. `S3_ENDPOINT_URL` wijst daarbij bewust naar een intern adres,
+zodat serververkeer de tunnel niet op hoeft. Een URL die daarvoor is ondertekend
+kan een browser niet resolven, en dan **hangt de upload** tot hij afloopt in plaats
+van dat hij netjes faalt. Dat is precies wat er misging bij de eerste uitrol.
 
 Zet daarom in de `.env` van de stack:
 
 ```
-S3_PUBLIC_ENDPOINT_URL=https://s3.bluemonkeymedia.nl
+S3_PUBLIC_ENDPOINT_URL=https://<publieke-s3-host>
 ```
 
 Dat moet **exact** de host zijn die de browser aanroept, inclusief scheme: een
