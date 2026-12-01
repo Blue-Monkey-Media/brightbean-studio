@@ -839,6 +839,11 @@ de oude URL door. Hij blijft publiek en een fork van upstream; standaardtak `bmm
 Commit-identiteit staat lokaal per clone op het bmm-adres; nooit overnemen uit eerdere commits of
 via omgevingsvariabelen of `-c` zetten.
 
+Merge nooit via de knop op GitHub: die zet de persoonlijke GitHub-naam van wie mergt als committer
+in de publieke geschiedenis. Rebase lokaal op `bmm/main` en push zelf (besluit 1 december 2026).
+Twee commits van vóór dit besluit hebben die naam al; die blijven staan, want herschrijven vraagt
+een force-push op een publieke tak.
+
 ## Licentie
 
 Upstream is AGPL-3.0 en deze fork dus ook. Artikel 13 verplicht je om gebruikers
