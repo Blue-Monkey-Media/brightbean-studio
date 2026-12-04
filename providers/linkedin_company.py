@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 from .linkedin import API_BASE, LINKEDIN_HEADERS, LinkedInProvider
+from .linkedin_inbox_pause import poll
 from .types import InboxMessage
 
 logger = logging.getLogger(__name__)
@@ -83,4 +84,5 @@ class LinkedInCompanyProvider(LinkedInProvider):
         if not organization_id:
             logger.warning("LinkedIn Company inbox skipped: no account given, so no organization to poll")
             return []
-        return self._messages_for_author(access_token, f"urn:li:organization:{organization_id}", since)
+        author = f"urn:li:organization:{organization_id}"
+        return poll(account, lambda: self._messages_for_author(access_token, author, since))

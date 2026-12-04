@@ -115,6 +115,45 @@ sowieso uitgeschakeld. Laat je die leeg en zet je alleen
 op dezelfde app in `community_management`-modus en werken inbox, eerste reactie
 en refresh-tokens allemaal.
 
+### Rechten en daglimiet (december 2026)
+
+Op productie bleef de pagina-inbox leeg. De posts ophalen lukte, maar
+`GET /rest/socialActions/{post}/comments` gaf elke keer 403 `ACCESS_DENIED`
+("Not enough permissions to access: partnerApiSocialActions.GET_ALL"). De
+Comments API vraagt `r_organization_social_feed` om reacties te lezen en
+`w_organization_social_feed` om als pagina te reageren. De provider vraagt, net
+als upstream, alleen `r_organization_social` en `w_organization_social`, en het
+token had precies die.
+
+Daarbovenop zat de app in de Development tier van de Community Management API:
+100 calls per lid per resource per dag, geteld tot middernacht UTC. De inbox
+pollt elke vijf minuten, 288 keer per dag, dus vanaf ongeveer 08:15 UTC gaf de
+posts-opvraag 429 en de rest van de dag niets anders. Ook met de goede scope
+past de inbox daar niet in: één ronde is een call voor de posts plus een per
+post, tot twintig.
+
+`providers/linkedin_inbox_pause.py` zet de inbox van zo'n account stil in plaats
+van elke ronde opnieuw te vragen. Na een 403 zolang het token hetzelfde blijft,
+hooguit een dag (opnieuw koppelen geeft een nieuw token en heft de pauze meteen
+op). Na de daglimiet tot middernacht UTC. Per pauze één waarschuwing in het log,
+`LinkedIn Company inbox paused for account ...`, met de reden. Andere fouten gaan
+zoals bij upstream. De pauze staat in de Django-cache; zonder `REDIS_URL` is dat
+het geheugen van de worker, dus een herstart kost hooguit één geweigerde call.
+
+Wat de inbox echt laat werken zit buiten de code: in de developer portal nagaan
+of de app `r_organization_social_feed` en `w_organization_social_feed` heeft, en
+de Standard tier aanvragen (Development geldt hooguit twaalf maanden). Staan de
+scopes erop, voeg ze dan toe aan `required_scopes` in `linkedin_company.py` en
+koppel de pagina opnieuw. Niet eerder: een scope die de app niet heeft, laat
+LinkedIn het hele koppelen weigeren.
+
+| Bestand | Wat |
+|---|---|
+| `providers/linkedin_inbox_pause.py`, `tests/providers/test_linkedin_inbox_pause.py` | **nieuw** |
+| `providers/linkedin_company.py` | één import en twee regels in de eigen `get_messages` |
+
+**Geen migratie.**
+
 ## Wat upstream inmiddels zelf draagt
 
 Bijgetrokken op upstream `05027b4` (2026-09-17, 34 commits). Twee van onze
@@ -162,6 +201,25 @@ bovenop upstream, en blijft de voetafdruk hierboven te controleren met
 **Een conflict is een stopteken.** Los het op of breek af (`git rebase --abort`);
 forceer nooit. Een verkeerd opgeloste rebase in een uploadpad kost meer dan een
 week wachten.
+
+## Testen
+
+De suite draait tegen een eigen Postgres; `config.settings.test` leest `DB_*`.
+
+```bash
+# eenmalig; daarna `docker start bb_test_pg`
+docker run -d --name bb_test_pg -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=postgres postgres:16-alpine
+DB_PORT=55432 DB_HOST=127.0.0.1 DB_USER=postgres DB_PASSWORD=postgres \
+  .venv/bin/python -m pytest -q -p no:cacheprovider
+.venv/bin/ruff check .
+```
+
+In de browser: `runserver` op een vrije poort met `DATABASE_URL` naar dezelfde
+database, `STORAGE_BACKEND=local` en
+`DJANGO_SETTINGS_MODULE=config.settings.development`. De loginknop gaat naar
+Google, dus log in met een sessiecookie die je in `manage.py shell` aanmaakt.
+Nepaccounts zonder token zijn genoeg om de panelen na te lopen. Publiceren op een
+echte klantpagina doet het team, nooit een test.
 
 ## Instagram-plaatsingen
 
@@ -649,10 +707,16 @@ dat hard nodig: de cover gaat er pas op als de video al live staat, en een
 exception zou de engine laten herhalen, dus een tweede post. Een cover kwijt is
 vervelend, de post dubbel of kwijt is erger.
 
-**Niet live getest.** Lokaal is alles bewezen tot en met de aanroep, maar of
-Meta de thumbnail op een net gepubliceerde Reel accepteert, zie je pas bij een
-echte post. Kijk de eerste keer in het log van de worker naar `Facebook refused
-the cover` of `Facebook cover for video`.
+**Live: Instagram wel, Facebook nog niet.** Op 15 oktober 2026 ging een
+Instagram-Reel met eigen cover de deur uit zonder enige cover-melding in het log.
+Het was een JPEG onder 8 MB, dus die ging zoals hij was en er kwam niets in
+`video-covers/`: een lege map daar zegt dus niet dat er geen cover was. Een
+tweede Reel met cover faalde op 26 oktober, maar door een getagde gebruiker
+(Instagram-fout 2207018, privé of onbekend account) en niet door de cover. Tot en
+met 4 december had geen Facebook-video of -Reel een eigen cover, dus of Meta de
+thumbnail op een net gepubliceerde Reel accepteert is nog onbewezen. Kijk de
+eerste keer in het log van de worker naar `Facebook refused the cover` of
+`Facebook cover for video`.
 
 ### Voetafdruk
 
@@ -692,7 +756,10 @@ precies een video. `_facebook_settings.html` vervangt dat blok in
   samen, meer dan een video en meer dan 10 foto's: precies wat
   `_publish_multi_photo` anders pas bij het publiceren weigert.
 - **Reel** is upstreams eigen hint (`post_type = "reel"`), dus posts van voor
-  deze ronde komen als Reel terug. Alleen bij precies een video.
+  deze ronde komen als Reel terug. Alleen bij precies een video. Een Reel staat
+  op de pagina in het tabblad Reels en niet in de tijdlijn; "niet geplaatst"
+  betekent dan meestal dat iemand in de tijdlijn keek (oktober 2026: Meta gaf
+  `published: true`).
 - **Story** (sinds increment 2) bewaart `post_type = "story"`, alleen bij precies
   een foto of een video. De cover valt dan weg.
 
@@ -744,6 +811,8 @@ alleen om "alleen video" te herkennen, en STORY gaat via `publish_post`.
 
 **Niet live getest.** Lokaal is alles bewezen tot en met de aanroepen. Het
 team test echt op een eigen pagina; Claude publiceert niet op een klantpagina.
+Tot en met 4 december 2026 kozen posts op Facebook alleen Automatisch en Bericht
+(allemaal gepubliceerd); een Reel of Story via deze rij is er nog niet geweest.
 
 **Increment 3, duur en formaat (2026-10-05).** `apps/composer/facebook_specs.py`,
 naar het model van `instagram_specs.py` (en met diens `Finding` en
