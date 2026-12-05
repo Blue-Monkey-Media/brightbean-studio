@@ -30,6 +30,9 @@ class LinkedInCompanyProvider(LinkedInProvider):
             "w_organization_social",
             "r_organization_social",
             "rw_organization_admin",
+            # BMM: reacties lezen en als pagina reageren in de inbox (BMM-FORK.md).
+            "r_organization_social_feed",
+            "w_organization_social_feed",
         ]
 
     def get_user_pages(self, access_token: str) -> list[dict]:

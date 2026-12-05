@@ -167,3 +167,14 @@ def test_the_company_provider_goes_through_the_pause():
         assert provider.get_messages("token-abc", None, account=account) == []
 
     assert author_call.call_count == 1
+
+
+def test_company_provider_asks_for_the_feed_scopes():
+    """Without them the comments call is a 403 and the inbox only ever pauses.
+
+    The app has both scopes in the developer portal (checked 4 December 2026);
+    a scope the app lacks would make LinkedIn refuse the whole connect.
+    """
+    scopes = LinkedInCompanyProvider().required_scopes
+    assert "r_organization_social_feed" in scopes
+    assert "w_organization_social_feed" in scopes

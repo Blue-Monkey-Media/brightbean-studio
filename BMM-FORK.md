@@ -140,17 +140,18 @@ op). Na de daglimiet tot middernacht UTC. Per pauze één waarschuwing in het lo
 zoals bij upstream. De pauze staat in de Django-cache; zonder `REDIS_URL` is dat
 het geheugen van de worker, dus een herstart kost hooguit één geweigerde call.
 
-Wat de inbox echt laat werken zit buiten de code: in de developer portal nagaan
-of de app `r_organization_social_feed` en `w_organization_social_feed` heeft, en
-de Standard tier aanvragen (Development geldt hooguit twaalf maanden). Staan de
-scopes erop, voeg ze dan toe aan `required_scopes` in `linkedin_company.py` en
-koppel de pagina opnieuw. Niet eerder: een scope die de app niet heeft, laat
-LinkedIn het hele koppelen weigeren.
+Wat de inbox echt laat werken: de app heeft `r_organization_social_feed` en
+`w_organization_social_feed` (developer portal, nagekeken op 4 december 2026), en
+sinds `bmm-2026.12.05` vraagt `required_scopes` in `linkedin_company.py` ze bij
+het koppelen. Na die uitrol de pagina opnieuw koppelen; het oude token heeft ze
+niet. Haal een scope nooit naar binnen die de app niet heeft: dan weigert
+LinkedIn het hele koppelen. Daarnaast de Standard tier aanvragen (Development
+geldt hooguit twaalf maanden).
 
 | Bestand | Wat |
 |---|---|
 | `providers/linkedin_inbox_pause.py`, `tests/providers/test_linkedin_inbox_pause.py` | **nieuw** |
-| `providers/linkedin_company.py` | één import en twee regels in de eigen `get_messages` |
+| `providers/linkedin_company.py` | één import en twee regels in de eigen `get_messages`, twee scopes in `required_scopes` |
 
 **Geen migratie.**
 
