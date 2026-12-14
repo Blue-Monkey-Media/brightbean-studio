@@ -205,3 +205,20 @@ class ComposeEditRenderTests(Fixture):
         # own_media rides in the platform-extras JSON the composer boots from.
         self.assertIn("own_media", body)
         self.assertIn(str(tall.id), body)
+
+    def test_schedule_with_own_media_and_no_post_media_passes_required_media_check(self):
+        tall = self._asset("video", file="media_library/tall.mp4", width=1080, height=1920, duration=8.0)
+        url = reverse("composer:save_post", kwargs={"workspace_id": self.workspace.id})
+        response = self.client.post(
+            url,
+            {
+                "caption": "Own media only",
+                "action": "publish_now",
+                "selected_accounts": str(self.account.id),
+                f"ig_placement_{self.account.id}": "reel",
+                f"ig_media_ids_{self.account.id}": str(tall.id),
+            },
+        )
+        self.assertIn(response.status_code, (200, 302), response.content.decode())
+        pp = PlatformPost.objects.get(social_account=self.account, post__caption="Own media only")
+        self.assertEqual(pp.platform_specific_media, [str(tall.id)])

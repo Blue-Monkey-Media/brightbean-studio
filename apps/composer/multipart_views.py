@@ -26,12 +26,14 @@ from django.views.decorators.http import require_POST
 from apps.media_library.models import PendingUpload
 from apps.media_library.multipart_views import complete_and_register
 from apps.media_library.storage import is_s3_backend
+from apps.members.decorators import require_permission, require_post_edit
 
 from .models import Post
 from .views import _attach_asset_for_composer, _get_workspace, _revert_approved_to_review
 
 
 @login_required
+@require_permission("create_posts")
 @require_POST
 def multipart_finish(request, workspace_id, pending_id=None, post_id=None):
     """Finish a chunked composer upload: create the asset and attach it.
@@ -46,6 +48,18 @@ def multipart_finish(request, workspace_id, pending_id=None, post_id=None):
 
     workspace = _get_workspace(request, workspace_id)
     pending = get_object_or_404(PendingUpload, pk=pending_id, workspace=workspace, organization=workspace.organization)
+
+    try:
+        body = json.loads(request.body or b"{}")
+    except (ValueError, TypeError):
+        body = {}
+    post_id = post_id or body.get("post_id")
+
+    # Authorise the post before finalizing the upload, matching upload_media.
+    post = None
+    if post_id:
+        post = get_object_or_404(Post, id=post_id, workspace=workspace)
+        require_post_edit(request, post)
 
     if pending.finalized_at and pending.media_asset_id is None:
         return JsonResponse(
@@ -63,14 +77,7 @@ def multipart_finish(request, workspace_id, pending_id=None, post_id=None):
         if fout is not None:
             return fout
 
-    try:
-        body = json.loads(request.body or b"{}")
-    except (ValueError, TypeError):
-        body = {}
-    post_id = post_id or body.get("post_id")
-
-    if post_id:
-        post = get_object_or_404(Post, id=post_id, workspace=workspace)
+    if post is not None:
         attachment = _attach_asset_for_composer(request, workspace, asset, post)
         # Same rule as the single-request path: changing media on an approved post
         # sends it back for re-approval.

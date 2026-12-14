@@ -43,6 +43,7 @@ from .facebook_extras import apply_facebook_placement, facebook_placement_error
 from .forms import ContentCategoryForm, PostForm
 from .instagram_extras import (
     INSTAGRAM_PLATFORMS,
+    account_media_types,
     build_instagram_extra,
     build_instagram_media,
     instagram_placement_error,
@@ -497,7 +498,14 @@ def _validate_required_media(request, post, workspace, action):
     if not any(requires_media(account.platform) for account in accounts):
         return None
     media_types = _composer_media_types(request, post, workspace)
-    blocked = [account for account in accounts if media_blocker(account, media_types=media_types)]
+    blocked = [
+        account
+        for account in accounts
+        if media_blocker(
+            account,
+            media_types=account_media_types(request, post, workspace, account) or media_types,
+        )
+    ]
     if not blocked:
         return None
 

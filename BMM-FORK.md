@@ -176,6 +176,28 @@ blijft groen terwijl er tests verdwijnen. En upstream bracht voor het eerst
 **migraties** mee (inbox, composer, analytics, social_accounts), dus de uitrol
 van deze ronde is geen kale image-wissel meer en een rollback vraagt de dump.
 
+### Bijgetrokken op upstream `14b92fc` (2026-12-14, 93 commits)
+
+- **Registratie op uitnodiging (`SIGNUP_MODE`)** zit nu in upstream zelf (PR #141
+  en #221: `open`, `invite` of `closed`, met vergrendeling zodat een uitnodiging
+  ook bij gelijktijdige aanmeldingen eenmalig blijft). Onze eigen patch
+  (`signup_policy.py`, `context_processors.py`, `signup_closed.html` en de
+  wijzigingen in `adapters.py`, `login.html` en `base.py`) is daarom weggevallen.
+  **Belangrijk voor productie:** upstream zet `SIGNUP_MODE` standaard op `open`,
+  terwijl onze patch standaard dicht stond. Zet `SIGNUP_MODE=invite` in `.env`
+  voordat deze tag uitrolt.
+- **`ResolvePostTypeTest`** is door upstream zelf hernoemd naar
+  `ResolvePostTypeFromMediaTypeTest`.
+- **Autorisatie en mediacontrole:** upstream voegde rolcontroles op alle
+  workspace-mutaties toe (PR #239) en blokkeert inplannen zonder vereiste media
+  (PR #201). `apps/composer/multipart_views.py` draagt nu net als `upload_media`
+  `@require_permission("create_posts")` en `require_post_edit`, en
+  `_validate_required_media` houdt via `account_media_types` rekening met eigen
+  media per Instagram-account.
+- **16 nieuwe upstream-migraties** (o.a. `accounts`, `analytics`, `api_keys`,
+  `common`, `composer`, `inbox`, `members`, `notifications`, `social_accounts`).
+  Een rollback vraagt dus opnieuw image plus database-dump van vooraf.
+
 ## Bijwerken
 
 ```bash
@@ -363,7 +385,11 @@ gebouwd; eigen bestanden per account (increment 3) wel, zie hieronder.
 
 ## Registratie op uitnodiging
 
-Upstream laat registratie open, en `apps/accounts/signals.py` geeft iedere
+> Vervallen op 2026-12-14: upstream draagt dit nu zelf via `SIGNUP_MODE=invite`
+> (PR #141 en #221). Zet `SIGNUP_MODE=invite` in `.env`, want upstream gebruikt
+> `open` als standaard.
+
+Upstream laat registratie standaard open, en `apps/accounts/signals.py` geeft iedere
 nieuwe gebruiker zonder uitnodiging een eigen "My Organization" met een eigen
 workspace. Voor een gehost product is dat juist; voor een eigen instantie
 betekent het dat iedereen die de loginpagina vindt een account met opslag op
@@ -911,8 +937,8 @@ via omgevingsvariabelen of `-c` zetten.
 
 Merge nooit via de knop op GitHub: die zet de persoonlijke GitHub-naam van wie mergt als committer
 in de publieke geschiedenis. Rebase lokaal op `bmm/main` en push zelf (besluit 1 december 2026).
-Twee commits van vóór dit besluit hebben die naam al; die blijven staan, want herschrijven vraagt
-een force-push op een publieke tak.
+Sinds de rebase op upstream `14b92fc` (14 december 2026) staan alle commits op `bmm/main` weer op
+de neutrale identiteit.
 
 ## Licentie
 

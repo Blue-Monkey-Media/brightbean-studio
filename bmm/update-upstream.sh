@@ -16,16 +16,28 @@ set -euo pipefail
 # toevoegen staat in nieuwe bestanden, en die kunnen niet conflicteren. Verandert
 # deze lijst, werk hem hier bij: dit script is dan de enige plek die het weet.
 RAAKVLAKKEN=(
-  # gestukte upload
+  # gestukte upload & wees-parts & CSP
+  "apps/media_library/apps.py"
+  "apps/media_library/tasks.py"
   "apps/media_library/urls.py"
+  "config/settings/base.py"
   "templates/media_library/library_index.html"
-  # instagram-plaatsingen
+  # composer: plaatsingen, eigen media, taggen, covers, 24u-kiezer
+  "apps/composer/urls.py"
   "apps/composer/views.py"
-  "templates/composer/compose.html"
+  "apps/publisher/engine.py"
+  "providers/facebook.py"
   "providers/instagram.py"
   "providers/instagram_login.py"
-  # reacties per post
+  "providers/linkedin.py"
+  "providers/linkedin_company.py"
+  "templates/base.html"
+  "templates/composer/compose.html"
+  # inbox: reacties per post & LinkedIn bedrijfspagina
+  "apps/inbox/management/commands/backfill_inbox.py"
+  "apps/inbox/tasks.py"
   "apps/inbox/views.py"
+  "apps/inbox/webhooks.py"
   "templates/inbox/feed.html"
   "templates/inbox/partials/_filter_bar.html"
   "templates/inbox/partials/_message_row.html"

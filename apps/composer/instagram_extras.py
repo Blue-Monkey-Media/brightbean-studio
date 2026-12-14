@@ -261,6 +261,31 @@ def own_media_preview(platform_post_list, workspace):
     }
 
 
+def account_media_types(request, post, workspace, account):
+    """Usable media types for an Instagram account's own files, or None to fall back to the post."""
+    if account.platform not in INSTAGRAM_PLATFORMS:
+        return None
+    acc_id = str(account.id)
+    existing = None
+    if not post._state.adding:
+        from .models import PlatformPost
+
+        existing = (
+            PlatformPost.objects.filter(post=post, social_account=account)
+            .values_list("platform_specific_media", flat=True)
+            .first()
+        )
+    own_ids = build_instagram_media(request, acc_id, existing)
+    if not own_ids:
+        return None
+    assets, _missing = own_media_assets(own_ids, workspace)
+    if not assets:
+        return None
+    from .services import usable_media_types
+
+    return usable_media_types(assets)
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
